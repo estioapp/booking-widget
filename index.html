@@ -1,0 +1,1602 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Интерактивный планировщик слотов</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+
+    <style>
+        :root {
+            --bg-color: #0b0f19;
+            --card-bg: rgba(17, 24, 39, 0.7);
+            --border-color: rgba(255, 255, 255, 0.08);
+            --text-main: #f3f4f6;
+            --text-muted: #9ca3af;
+            --primary: #10b981;
+            --primary-glow: rgba(16, 185, 129, 0.25);
+            --break-bg: repeating-linear-gradient(45deg, rgba(239, 68, 68, 0.12), rgba(239, 68, 68, 0.12) 10px, rgba(239, 68, 68, 0.22) 10px, rgba(239, 68, 68, 0.22) 20px);
+            --break-border: rgba(239, 68, 68, 0.4);
+            --occupied-bg: repeating-linear-gradient(45deg, rgba(99, 102, 241, 0.12), rgba(99, 102, 241, 0.12) 10px, rgba(99, 102, 241, 0.22) 10px, rgba(99, 102, 241, 0.22) 20px);
+            --occupied-border: rgba(99, 102, 241, 0.4);
+            --accent: #6366f1;
+        }
+
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            background-image:
+                radial-gradient(at 0% 0%, rgba(99, 102, 241, 0.15) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(16, 185, 129, 0.15) 0px, transparent 50%);
+            background-attachment: fixed;
+            color: var(--text-main);
+            font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            box-sizing: border-box;
+        }
+
+        .phone-frame {
+            width: 100%;
+            max-width: 440px;
+            background: var(--card-bg);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--border-color);
+            border-radius: 36px;
+            padding: 24px;
+            box-shadow: 0 30px 60px -15px rgba(0, 0, 0, 0.6),
+                0 0 50px -10px rgba(99, 102, 241, 0.1);
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .phone-frame::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.15), transparent);
+        }
+
+        header {
+            text-align: center;
+        }
+
+        h1 {
+            font-size: 20px;
+            font-weight: 700;
+            margin: 0 0 6px 0;
+            letter-spacing: -0.02em;
+            background: linear-gradient(135deg, #ffffff 0%, #cbd5e1 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .subtitle {
+            font-size: 13px;
+            color: var(--text-muted);
+            margin: 0;
+        }
+
+        .config-section {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            background: rgba(15, 23, 42, 0.4);
+            padding: 18px;
+            border-radius: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.04);
+        }
+
+        .input-grid {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+            gap: 14px;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .input-group label {
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .input-group input[type="time"],
+        .input-group select {
+            -webkit-appearance: none;
+            -moz-appearance: none;
+            appearance: none;
+            height: 42px;
+            background: rgba(10, 15, 26, 0.8);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            padding: 0 12px;
+            color: #fff;
+            font-size: 14px;
+            font-family: inherit;
+            outline: none;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            box-sizing: border-box;
+            width: 100%;
+        }
+
+        .input-group input[type="time"] {
+            display: flex;
+            align-items: center;
+        }
+
+        .input-group select {
+            cursor: pointer;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='white'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 9l-7 7-7-7'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 12px center;
+            background-size: 14px;
+            padding-right: 32px;
+        }
+
+        .input-group select option {
+            background-color: #0b0f19;
+            color: #fff;
+        }
+
+        .input-group input[type="time"]:focus,
+        .input-group select:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px var(--primary-glow);
+            background: rgba(10, 15, 26, 0.95);
+        }
+
+        .input-group input[type="time"]::-webkit-calendar-picker-indicator {
+            filter: invert(1);
+            cursor: pointer;
+            opacity: 0.6;
+            transition: opacity 0.2s;
+        }
+
+        .input-group input[type="time"]::-webkit-calendar-picker-indicator:hover {
+            opacity: 1;
+        }
+
+        .input-group input[type="time"]::-webkit-inner-spin-button,
+        .input-group input[type="time"]::-webkit-clear-button {
+            display: none;
+            -webkit-appearance: none;
+        }
+
+        /* Stepper Control for Step and Duration */
+        .stepper-control {
+            display: flex;
+            align-items: center;
+            background: rgba(10, 15, 26, 0.8);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            overflow: hidden;
+            height: 42px;
+        }
+
+        .stepper-btn {
+            background: transparent;
+            border: none;
+            color: #fff;
+            font-size: 18px;
+            font-weight: 700;
+            width: 36px;
+            height: 100%;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .stepper-btn:hover {
+            background: rgba(255, 255, 255, 0.05);
+            color: var(--primary);
+        }
+
+        .stepper-btn:active {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .stepper-value {
+            flex: 1;
+            background: transparent;
+            border: none;
+            color: #fff;
+            font-size: 14px;
+            text-align: center;
+            font-family: inherit;
+            outline: none;
+            font-weight: 600;
+            pointer-events: none;
+            width: 0;
+            min-width: 0;
+        }
+
+        /* Slot Display / Large Text Interval */
+        .slot-display {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: radial-gradient(circle at center, rgba(16, 185, 129, 0.08) 0%, transparent 70%);
+            padding: 12px 0;
+            border-radius: 20px;
+        }
+
+        .slot-display .time-range {
+            font-family: 'Outfit', sans-serif;
+            font-size: 40px;
+            font-weight: 800;
+            line-height: 1;
+            margin: 0;
+            background: linear-gradient(135deg, #10b981 0%, #34d399 50%, #60a5fa 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-variant-numeric: tabular-nums;
+            letter-spacing: -0.03em;
+            filter: drop-shadow(0 4px 12px rgba(16, 185, 129, 0.25));
+        }
+
+        .slot-display .sub-label {
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-top: 8px;
+            font-weight: 500;
+            letter-spacing: 0.02em;
+        }
+
+        /* Progress Bar Slider Component */
+        .slider-wrapper {
+            position: relative;
+            margin-top: 10px;
+            margin-bottom: 25px;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        .timeline-bar {
+            height: 52px;
+            background: rgba(10, 15, 26, 0.85);
+            border-radius: 16px;
+            position: relative;
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.5);
+            cursor: pointer;
+            touch-action: none;
+        }
+
+        /* Overlay for Breaks & Occupied slots */
+        .break-overlay {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            background: var(--break-bg);
+            border-left: 1px solid var(--break-border);
+            border-right: 1px solid var(--break-border);
+            box-sizing: border-box;
+            pointer-events: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 2;
+        }
+
+        .break-overlay.occupied-overlay {
+            background: var(--occupied-bg);
+            border-left: 1px solid var(--occupied-border);
+            border-right: 1px solid var(--occupied-border);
+            z-index: 3;
+        }
+
+        .break-label {
+            font-size: 9px;
+            font-weight: 800;
+            color: #ef4444;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            opacity: 0.8;
+            white-space: nowrap;
+            padding: 0 4px;
+        }
+
+        .break-label.occupied-label {
+            color: #818cf8;
+        }
+
+        .input-group.full-width {
+            grid-column: span 2;
+        }
+
+        .slider-handle-buffer {
+            position: absolute;
+            top: 4px;
+            bottom: 4px;
+            background: repeating-linear-gradient(45deg, rgba(16, 185, 129, 0.08), rgba(16, 185, 129, 0.08) 5px, rgba(16, 185, 129, 0.18) 5px, rgba(16, 185, 129, 0.18) 10px);
+            border-radius: 12px;
+            border: 1px dashed rgba(16, 185, 129, 0.35);
+            box-sizing: border-box;
+            pointer-events: none;
+            z-index: 9;
+            display: none;
+        }
+
+        .occupied-service-overlay {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            background: rgba(99, 102, 241, 0.35);
+            border-left: 1px solid rgba(99, 102, 241, 0.5);
+            box-sizing: border-box;
+            pointer-events: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 3;
+        }
+
+        .occupied-buffer-overlay {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            background: repeating-linear-gradient(45deg, rgba(99, 102, 241, 0.08), rgba(99, 102, 241, 0.08) 8px, rgba(99, 102, 241, 0.18) 8px, rgba(99, 102, 241, 0.18) 16px);
+            border-right: 1px solid rgba(99, 102, 241, 0.5);
+            box-sizing: border-box;
+            pointer-events: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 3;
+        }
+
+        /* Active Selected Slot Handle */
+        .slider-handle {
+            position: absolute;
+            top: 4px;
+            bottom: 4px;
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            border-radius: 12px;
+            box-shadow: 0 8px 20px rgba(16, 185, 129, 0.35),
+                inset 0 1px 0 rgba(255, 255, 255, 0.3);
+            cursor: grab;
+            touch-action: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-sizing: border-box;
+            z-index: 10;
+        }
+
+        .slider-handle.dragging {
+            cursor: grabbing;
+            box-shadow: 0 0 25px rgba(16, 185, 129, 0.55),
+                inset 0 1px 0 rgba(255, 255, 255, 0.4);
+            transform: scale(0.995);
+        }
+
+        .handle-indicator {
+            display: flex;
+            gap: 3px;
+        }
+
+        .handle-indicator span {
+            width: 2px;
+            height: 14px;
+            background: rgba(255, 255, 255, 0.7);
+            border-radius: 1px;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+        }
+
+        /* Ticks Timeline */
+        .ticks-container {
+            position: relative;
+            height: 24px;
+            margin-top: 8px;
+        }
+
+        .tick {
+            position: absolute;
+            transform: translateX(-50%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            pointer-events: none;
+        }
+
+        .tick-line {
+            width: 1px;
+            height: 5px;
+            background: rgba(255, 255, 255, 0.15);
+        }
+
+        .tick.major .tick-line {
+            height: 8px;
+            background: rgba(255, 255, 255, 0.35);
+            width: 1.5px;
+        }
+
+        .tick-label {
+            font-size: 10px;
+            color: var(--text-muted);
+            margin-top: 5px;
+            font-weight: 600;
+            font-family: 'Outfit', sans-serif;
+        }
+
+        /* Book Button */
+        .book-btn {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            border: none;
+            color: #000;
+            font-family: inherit;
+            font-size: 16px;
+            font-weight: 800;
+            padding: 14px;
+            border-radius: 16px;
+            cursor: pointer;
+            box-shadow: 0 8px 20px rgba(16, 185, 129, 0.25);
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-top: -8px;
+            margin-bottom: 4px;
+        }
+
+        .book-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 24px rgba(16, 185, 129, 0.35);
+        }
+
+        .book-btn:active {
+            transform: translateY(1px);
+            box-shadow: 0 4px 10px rgba(16, 185, 129, 0.25);
+        }
+
+        .book-btn:disabled {
+            background: rgba(255, 255, 255, 0.08);
+            color: var(--text-muted);
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        /* Collapsed Slots List Grid */
+        .slots-list-section {
+            background: rgba(15, 23, 42, 0.4);
+            padding: 16px;
+            border-radius: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.04);
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .slots-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .slots-title {
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin: 0;
+        }
+
+        .slots-count {
+            font-size: 11px;
+            font-weight: 600;
+            background: rgba(255, 255, 255, 0.08);
+            padding: 2px 8px;
+            border-radius: 20px;
+            color: var(--text-muted);
+        }
+
+        .slots-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            max-height: 180px;
+            overflow-y: auto;
+            overflow-x: hidden;
+            padding-right: 4px;
+            --base-width: 80px;
+        }
+
+        .slots-grid::-webkit-scrollbar,
+        .occupied-list::-webkit-scrollbar {
+            width: 4px;
+        }
+
+        .slots-grid::-webkit-scrollbar-track,
+        .occupied-list::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .slots-grid::-webkit-scrollbar-thumb,
+        .occupied-list::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 4px;
+        }
+
+        .slots-grid::-webkit-scrollbar-thumb:hover,
+        .occupied-list::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        /* Slot Block Styling */
+        .slot-block {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 8px 4px;
+            border-radius: 10px;
+            font-size: 12px;
+            font-weight: 600;
+            width: var(--base-width, 80px);
+            max-width: 100%;
+            min-height: 48px;
+            box-sizing: border-box;
+            transition: all 0.2s ease;
+            border: 1px solid transparent;
+            white-space: nowrap;
+            flex-shrink: 0;
+            flex-grow: 0;
+        }
+
+        .slot-block.available {
+            background: rgba(255, 255, 255, 0.04);
+            border-color: rgba(255, 255, 255, 0.05);
+            color: var(--text-main);
+            cursor: pointer;
+        }
+
+        .slot-block.available:hover {
+            background: rgba(255, 255, 255, 0.08);
+            border-color: rgba(255, 255, 255, 0.15);
+        }
+
+        /* Highlighted collapsed block */
+        .slot-block.selected {
+            background: rgba(16, 185, 129, 0.12);
+            border-color: var(--primary);
+            color: var(--primary);
+            box-shadow: 0 4px 15px rgba(16, 185, 129, 0.1);
+        }
+
+        .slot-block.blocked {
+            background: rgba(255, 255, 255, 0.01);
+            border-color: transparent;
+            color: var(--text-muted);
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        .slot-block.blocked.break {
+            background: rgba(239, 68, 68, 0.04);
+            border-color: rgba(239, 68, 68, 0.1);
+            color: #f87171;
+        }
+
+        .slot-block.blocked.occupied {
+            background: rgba(99, 102, 241, 0.04);
+            border-color: rgba(99, 102, 241, 0.1);
+            color: #818cf8;
+        }
+
+        .slot-block.blocked.invalid-start {
+            background: rgba(255, 255, 255, 0.01);
+            color: rgba(255, 255, 255, 0.25);
+        }
+
+        .slot-block-time {
+            font-variant-numeric: tabular-nums;
+            font-family: 'Outfit', sans-serif;
+            font-size: 13px;
+        }
+
+        .slot-block-badge,
+        .slot-block-status {
+            font-size: 9px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-top: 3px;
+        }
+
+        /* Occupied Slots List Section */
+        .occupied-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            max-height: 150px;
+            overflow-y: auto;
+        }
+
+        .occupied-item {
+            background: rgba(99, 102, 241, 0.06);
+            border: 1px solid rgba(99, 102, 241, 0.12);
+            border-radius: 12px;
+            padding: 10px 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 13px;
+            font-weight: 600;
+            transition: all 0.2s ease;
+        }
+
+        .occupied-item:hover {
+            background: rgba(99, 102, 241, 0.1);
+            border-color: rgba(99, 102, 241, 0.2);
+        }
+
+        .occupied-info {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .occupied-color-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--accent);
+            box-shadow: 0 0 8px var(--accent);
+        }
+
+        .occupied-time {
+            color: var(--text-main);
+            font-family: 'Outfit', sans-serif;
+            font-size: 14px;
+        }
+
+        .delete-occupied-btn {
+            background: transparent;
+            border: none;
+            color: rgba(255, 255, 255, 0.4);
+            cursor: pointer;
+            font-size: 18px;
+            width: 24px;
+            height: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 6px;
+            transition: all 0.2s;
+            line-height: 1;
+        }
+
+        .delete-occupied-btn:hover {
+            color: #ef4444;
+            background: rgba(239, 68, 68, 0.1);
+        }
+
+        /* Flight Clone Animation */
+        .flight-clone {
+            pointer-events: none;
+        }
+
+        /* Reset Button & Error Banner */
+        .error-banner {
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid rgba(239, 68, 68, 0.2);
+            color: #f87171;
+            padding: 12px 16px;
+            border-radius: 16px;
+            font-size: 13px;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            font-weight: 500;
+            text-align: center;
+            line-height: 1.4;
+        }
+
+        .reset-btn {
+            background: transparent;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: var(--text-muted);
+            font-size: 12px;
+            font-weight: 600;
+            padding: 8px 16px;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-align: center;
+            display: inline-block;
+            font-family: inherit;
+        }
+
+        @media (max-width: 480px) {
+            body {
+                padding: 8px;
+            }
+
+            .phone-frame {
+                padding: 18px 16px;
+                border-radius: 28px;
+                gap: 18px;
+            }
+
+            .input-grid {
+                gap: 10px;
+            }
+
+            .config-section {
+                padding: 12px;
+            }
+
+            .slots-list-section {
+                padding: 12px;
+            }
+        }
+
+        .reset-btn:hover {
+            color: #fff;
+            border-color: rgba(255, 255, 255, 0.25);
+            background: rgba(255, 255, 255, 0.02);
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="phone-frame">
+        <header>
+            <h1>Слоты</h1>
+            <p class="subtitle">Тестовый виджет для отладки времени записи</p>
+        </header>
+
+        <!-- Error Panel -->
+        <div id="errorBanner" class="error-banner"></div>
+
+        <!-- Configuration Panel -->
+        <div class="config-section">
+            <div class="input-grid">
+                <div class="input-group">
+                    <label for="workStart">Начало дня</label>
+                    <select id="workStart"></select>
+                </div>
+                <div class="input-group">
+                    <label for="workEnd">Конец дня</label>
+                    <select id="workEnd"></select>
+                </div>
+                <div class="input-group">
+                    <label>Шаг записи</label>
+                    <div class="stepper-control">
+                        <button type="button" class="stepper-btn" id="stepDec">-</button>
+                        <input type="text" id="bookingStep" class="stepper-value" value="10" readonly>
+                        <button type="button" class="stepper-btn" id="stepInc">+</button>
+                    </div>
+                </div>
+                <div class="input-group">
+                    <label>Длительность</label>
+                    <div class="stepper-control">
+                        <button type="button" class="stepper-btn" id="durationDec">-</button>
+                        <input type="text" id="serviceDuration" class="stepper-value" value="40" readonly>
+                        <button type="button" class="stepper-btn" id="durationInc">+</button>
+                    </div>
+                </div>
+                <div class="input-group">
+                    <label for="breakStart">Начало обеда (24ч)</label>
+                    <select id="breakStart"></select>
+                </div>
+                <div class="input-group">
+                    <label for="breakEnd">Конец обеда (24ч)</label>
+                    <select id="breakEnd"></select>
+                </div>
+                <div class="input-group full-width">
+                    <label>Перерыв после клиента</label>
+                    <div class="stepper-control">
+                        <button type="button" class="stepper-btn" id="breakDec">-</button>
+                        <input type="text" id="breakAfterClient" class="stepper-value" value="10" readonly>
+                        <button type="button" class="stepper-btn" id="breakInc">+</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Output Panel -->
+        <div class="slot-display">
+            <div class="time-range" id="timeRangeDisplay">08:00 - 08:39</div>
+            <div class="sub-label" id="slotDetail">Выбранное время записи</div>
+        </div>
+
+        <!-- Slider Progress Bar -->
+        <div class="slider-wrapper">
+            <div class="timeline-bar" id="timelineBar">
+                <!-- Lunch Break Overlay -->
+                <div class="break-overlay" id="breakOverlay">
+                    <span class="break-label">Обед</span>
+                </div>
+                <!-- Dynamic Green Slider Handle -->
+                <div class="slider-handle" id="sliderHandle">
+                    <div class="handle-indicator">
+                        <span></span>
+                        <span></span>
+                        <span></span>
+                    </div>
+                </div>
+                <!-- Dynamic Green Handle Buffer -->
+                <div class="slider-handle-buffer" id="sliderHandleBuffer"></div>
+            </div>
+            <!-- Dynamic Hour Ticks -->
+            <div class="ticks-container" id="ticksContainer"></div>
+        </div>
+
+        <!-- Book Action Button -->
+        <button class="book-btn" id="bookBtn">Записаться</button>
+
+        <!-- Dynamic Grid of Collapsed / Step Slots -->
+        <div class="slots-list-section">
+            <div class="slots-header">
+                <p class="slots-title">Шкала времени</p>
+                <span class="slots-count" id="slotsCount">0</span>
+            </div>
+            <div class="slots-grid" id="slotsGrid">
+                <!-- Rendered dynamically -->
+            </div>
+        </div>
+
+        <!-- Occupied Bookings Section -->
+        <div class="slots-list-section">
+            <div class="slots-header">
+                <p class="slots-title">Занятые слоты</p>
+                <button class="reset-btn" id="clearOccupiedBtn"
+                    style="padding: 4px 10px; font-size: 10px; display: none;">Очистить все</button>
+            </div>
+            <div class="occupied-list" id="occupiedList">
+                <!-- Rendered dynamically -->
+            </div>
+        </div>
+
+        <!-- Reset Button -->
+        <button class="reset-btn" id="resetBtn">Сбросить настройки</button>
+    </div>
+
+    <script>
+        // DOM Elements
+        const workStartInput = document.getElementById('workStart');
+        const workEndInput = document.getElementById('workEnd');
+        const bookingStepInput = document.getElementById('bookingStep');
+        const serviceDurationInput = document.getElementById('serviceDuration');
+        const breakStartInput = document.getElementById('breakStart');
+        const breakEndInput = document.getElementById('breakEnd');
+        const breakAfterClientInput = document.getElementById('breakAfterClient');
+
+        const stepDec = document.getElementById('stepDec');
+        const stepInc = document.getElementById('stepInc');
+        const durationDec = document.getElementById('durationDec');
+        const durationInc = document.getElementById('durationInc');
+        const breakDec = document.getElementById('breakDec');
+        const breakInc = document.getElementById('breakInc');
+        const sliderHandleBuffer = document.getElementById('sliderHandleBuffer');
+
+        const errorBanner = document.getElementById('errorBanner');
+        const timeRangeDisplay = document.getElementById('timeRangeDisplay');
+        const slotDetail = document.getElementById('slotDetail');
+        const timelineBar = document.getElementById('timelineBar');
+        const breakOverlay = document.getElementById('breakOverlay');
+        const sliderHandle = document.getElementById('sliderHandle');
+        const ticksContainer = document.getElementById('ticksContainer');
+        const slotsGrid = document.getElementById('slotsGrid');
+        const slotsCount = document.getElementById('slotsCount');
+        const bookBtn = document.getElementById('bookBtn');
+        const occupiedList = document.getElementById('occupiedList');
+        const clearOccupiedBtn = document.getElementById('clearOccupiedBtn');
+        const resetBtn = document.getElementById('resetBtn');
+
+        // State Variables
+        let workStartMins = 480;       // 08:00
+        let workEndMins = 1080;       // 18:00
+        let bookingStep = 10;         // 10 min
+        let serviceDuration = 40;     // 40 min
+        let breakAfterClient = 10;     // 10 min
+        let breakStartMins = 780;      // 13:00
+        let breakEndMins = 840;        // 14:00
+
+        let validSlots = [];
+        let occupiedSlots = []; // array of { start: number, end: number }
+        let currentSlot = null; // Start minutes of the selected slot
+
+        // Stepper Control Logic
+        stepDec.addEventListener('click', () => {
+            let val = parseInt(bookingStepInput.value) || 10;
+            if (val > 10) {
+                bookingStepInput.value = val - 10;
+                recalculate();
+            }
+        });
+        stepInc.addEventListener('click', () => {
+            let val = parseInt(bookingStepInput.value) || 10;
+            bookingStepInput.value = val + 10;
+            recalculate();
+        });
+
+        durationDec.addEventListener('click', () => {
+            let val = parseInt(serviceDurationInput.value) || 10;
+            if (val > 10) {
+                serviceDurationInput.value = val - 10;
+                recalculate();
+            }
+        });
+        durationInc.addEventListener('click', () => {
+            let val = parseInt(serviceDurationInput.value) || 10;
+            serviceDurationInput.value = val + 10;
+            recalculate();
+        });
+
+        breakDec.addEventListener('click', () => {
+            let val = parseInt(breakAfterClientInput.value) || 0;
+            if (val > 0) {
+                breakAfterClientInput.value = val - 10;
+                recalculate();
+            }
+        });
+        breakInc.addEventListener('click', () => {
+            let val = parseInt(breakAfterClientInput.value) || 0;
+            breakAfterClientInput.value = val + 10;
+            recalculate();
+        });
+
+        // Helper: convert "HH:MM" string to minutes from midnight
+        function parseTime(str) {
+            if (!str) return 0;
+            const [h, m] = str.split(':').map(Number);
+            return h * 60 + m;
+        }
+
+        // Helper: convert minutes from midnight to "HH:MM" string (24h)
+        function formatTime(mins) {
+            const h = Math.floor(mins / 60) % 24;
+            const m = mins % 60;
+            return `${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}`;
+        }
+
+        // Calculate and validate everything
+        function recalculate() {
+            // Read inputs
+            workStartMins = parseTime(workStartInput.value);
+            workEndMins = parseTime(workEndInput.value);
+            bookingStep = parseInt(bookingStepInput.value) || 10;
+            serviceDuration = parseInt(serviceDurationInput.value) || 40;
+            breakAfterClient = parseInt(breakAfterClientInput.value) || 0;
+            breakStartMins = parseTime(breakStartInput.value);
+            breakEndMins = parseTime(breakEndInput.value);
+
+            // Validation
+            let error = '';
+            if (workStartMins >= workEndMins) {
+                error = 'Начало рабочего дня должно быть раньше конца рабочего дня';
+            } else if (bookingStep <= 0) {
+                error = 'Шаг записи должен быть больше 0 минут';
+            } else if (serviceDuration <= 0) {
+                error = 'Длительность услуги должна быть больше 0 минут';
+            } else if (serviceDuration > (workEndMins - workStartMins)) {
+                error = 'Длительность услуги превышает рабочее время';
+            } else if (serviceDuration + breakAfterClient > (workEndMins - workStartMins)) {
+                error = 'Длительность услуги и перерыва превышает рабочее время';
+            }
+
+            if (error) {
+                showError(error);
+                bookBtn.disabled = true;
+                return;
+            } else {
+                hideError();
+                bookBtn.disabled = false;
+            }
+
+            // Generate valid slots (excluding lunch breaks and occupied slots)
+            validSlots = [];
+            for (let t = workStartMins; t + serviceDuration <= workEndMins; t += bookingStep) {
+                // 1. Check overlap with lunch break
+                const hasBreak = (breakEndMins > breakStartMins);
+                let overlapsBreak = false;
+                if (hasBreak) {
+                    const overlapStart = Math.max(t, breakStartMins);
+                    const overlapEnd = Math.min(t + serviceDuration + breakAfterClient, breakEndMins);
+                    overlapsBreak = overlapStart < overlapEnd;
+                }
+
+                // 2. Check overlap with occupied slots (using complete combined interval)
+                let overlapsOccupied = false;
+                for (const occ of occupiedSlots) {
+                    const overlapStart = Math.max(t, occ.start);
+                    const overlapEnd = Math.min(t + serviceDuration + breakAfterClient, occ.end);
+                    if (overlapStart < overlapEnd) {
+                        overlapsOccupied = true;
+                        break;
+                    }
+                }
+
+                if (!overlapsBreak && !overlapsOccupied) {
+                    validSlots.push(t);
+                }
+            }
+
+            // Fallback if no slots available
+            if (validSlots.length === 0) {
+                showError('Нет подходящих слотов записи с данными параметрами');
+                currentSlot = null;
+                bookBtn.disabled = true;
+                updateUI();
+                return;
+            }
+
+            // Keep current selected slot if it is still valid, otherwise default to first valid slot
+            if (currentSlot === null || !validSlots.includes(currentSlot)) {
+                currentSlot = validSlots[0];
+            }
+
+            updateUI();
+        }
+
+        function showError(msg) {
+            errorBanner.textContent = msg;
+            errorBanner.style.display = 'flex';
+        }
+
+        function hideError() {
+            errorBanner.style.display = 'none';
+        }
+
+        // Draw and align UI elements
+        function updateUI() {
+            // Disable or enable fields based on whether there are occupied slots
+            const hasOccupied = occupiedSlots.length > 0;
+            
+            // 1. Start of day select
+            workStartInput.disabled = hasOccupied;
+            if (hasOccupied) {
+                workStartInput.style.opacity = '0.5';
+                workStartInput.style.cursor = 'not-allowed';
+            } else {
+                workStartInput.style.opacity = '1';
+                workStartInput.style.cursor = 'pointer';
+            }
+
+            // 2. Booking Step buttons
+            stepDec.disabled = hasOccupied;
+            stepInc.disabled = hasOccupied;
+            const stepControl = document.getElementById('bookingStep').parentElement;
+            if (hasOccupied) {
+                stepControl.style.opacity = '0.5';
+                stepDec.style.cursor = 'not-allowed';
+                stepInc.style.cursor = 'not-allowed';
+            } else {
+                stepControl.style.opacity = '1';
+                stepDec.style.cursor = 'pointer';
+                stepInc.style.cursor = 'pointer';
+            }
+
+            const totalWorkTime = workEndMins - workStartMins;
+
+            // Remove previous occupied overlays from the bar
+            const oldOverlays = timelineBar.querySelectorAll('.occupied-overlay');
+            oldOverlays.forEach(el => el.remove());
+
+            // 1. Draw Break Overlay
+            const breakDuration = breakEndMins - breakStartMins;
+            if (breakDuration > 0 && breakStartMins < workEndMins && breakEndMins > workStartMins) {
+                const startClamped = Math.max(workStartMins, breakStartMins);
+                const endClamped = Math.min(workEndMins, breakEndMins);
+                const leftPercent = ((startClamped - workStartMins) / totalWorkTime) * 100;
+                const widthPercent = ((endClamped - startClamped) / totalWorkTime) * 100;
+
+                breakOverlay.style.left = `${leftPercent}%`;
+                breakOverlay.style.width = `${widthPercent}%`;
+                breakOverlay.style.display = 'flex';
+
+                const breakLabel = breakOverlay.querySelector('.break-label');
+                if (widthPercent > 10) {
+                    breakLabel.style.display = 'block';
+                } else {
+                    breakLabel.style.display = 'none';
+                }
+            } else {
+                breakOverlay.style.display = 'none';
+            }
+
+            // 2. Draw Occupied Overlays on Progress Bar
+            occupiedSlots.forEach(occ => {
+                const totalDur = occ.service + occ.buffer;
+                const startClamped = Math.max(workStartMins, occ.start);
+                const endClamped = Math.min(workEndMins, occ.start + totalDur);
+
+                if (endClamped > startClamped) {
+                    // Draw Service overlay part (solid color)
+                    const serviceEnd = occ.start + occ.service;
+                    const sStartClamped = Math.max(workStartMins, occ.start);
+                    const sEndClamped = Math.min(workEndMins, serviceEnd);
+
+                    if (sEndClamped > sStartClamped) {
+                        const leftPercent = ((sStartClamped - workStartMins) / totalWorkTime) * 100;
+                        const widthPercent = ((sEndClamped - sStartClamped) / totalWorkTime) * 100;
+
+                        const serviceOverlay = document.createElement('div');
+                        serviceOverlay.className = 'occupied-service-overlay occupied-overlay';
+                        serviceOverlay.style.left = `${leftPercent}%`;
+                        serviceOverlay.style.width = `${widthPercent}%`;
+                        if (widthPercent > 10) {
+                            serviceOverlay.innerHTML = '<span class="break-label occupied-label">Занято</span>';
+                        }
+                        if (occ.buffer === 0) {
+                            serviceOverlay.style.borderRight = '1px solid rgba(99, 102, 241, 0.5)';
+                        }
+                        timelineBar.appendChild(serviceOverlay);
+                    }
+
+                    // Draw Buffer overlay part (striped pattern)
+                    if (occ.buffer > 0) {
+                        const bStartClamped = Math.max(workStartMins, serviceEnd);
+                        const bEndClamped = Math.min(workEndMins, occ.start + totalDur);
+
+                        if (bEndClamped > bStartClamped) {
+                            const leftPercent = ((bStartClamped - workStartMins) / totalWorkTime) * 100;
+                            const widthPercent = ((bEndClamped - bStartClamped) / totalWorkTime) * 100;
+
+                            const bufferOverlay = document.createElement('div');
+                            bufferOverlay.className = 'occupied-buffer-overlay occupied-overlay';
+                            bufferOverlay.style.left = `${leftPercent}%`;
+                            bufferOverlay.style.width = `${widthPercent}%`;
+                            if (widthPercent > 10) {
+                                bufferOverlay.innerHTML = '<span class="break-label occupied-label" style="font-size: 8px; opacity: 0.65;">Пауза</span>';
+                            }
+                            timelineBar.appendChild(bufferOverlay);
+                        }
+                    }
+                }
+            });
+
+            // 3. Draw Handle
+            if (currentSlot !== null) {
+                sliderHandle.style.display = 'flex';
+                const leftPercent = ((currentSlot - workStartMins) / totalWorkTime) * 100;
+                const widthPercent = (serviceDuration / totalWorkTime) * 100;
+
+                sliderHandle.style.left = `${leftPercent}%`;
+                sliderHandle.style.width = `${widthPercent}%`;
+
+                // Draw Handle Buffer extension
+                if (breakAfterClient > 0) {
+                    sliderHandleBuffer.style.display = 'block';
+                    const bLeftPercent = leftPercent + widthPercent;
+                    const bWidthPercent = (breakAfterClient / totalWorkTime) * 100;
+
+                    const leftClamped = Math.max(0, Math.min(100, bLeftPercent));
+                    const rightClamped = Math.max(0, Math.min(100, bLeftPercent + bWidthPercent));
+                    const finalWidth = rightClamped - leftClamped;
+
+                    sliderHandleBuffer.style.left = `${leftClamped}%`;
+                    sliderHandleBuffer.style.width = `${finalWidth}%`;
+                } else {
+                    sliderHandleBuffer.style.display = 'none';
+                }
+
+                // Update text display
+                const endSlotTime = currentSlot + serviceDuration;
+                timeRangeDisplay.textContent = `${formatTime(currentSlot)} - ${formatTime(endSlotTime - 1)}`;
+                slotDetail.textContent = `Услуга: ${serviceDuration} мин ${breakAfterClient > 0 ? `+ ${breakAfterClient} мин перерыв` : ''} (Шаг: ${bookingStep} мин)`;
+                bookBtn.disabled = false;
+            } else {
+                sliderHandle.style.display = 'none';
+                sliderHandleBuffer.style.display = 'none';
+                timeRangeDisplay.textContent = '--:-- - --:--';
+                slotDetail.textContent = 'Нет доступных интервалов';
+                bookBtn.disabled = true;
+            }
+
+            // 4. Render Hour Ticks
+            renderTicks();
+
+            // 5. Render Collapsed / Step Grid
+            renderSlotsList();
+
+            // 6. Render Occupied List
+            renderOccupiedList();
+        }
+
+        // Draw hour markings dynamically
+        function renderTicks() {
+            ticksContainer.innerHTML = '';
+            const totalWorkTime = workEndMins - workStartMins;
+            if (totalWorkTime <= 0) return;
+
+            addTick(workStartMins, true);
+
+            const totalHours = totalWorkTime / 60;
+            let hourStep = 1;
+            if (totalHours > 6 && totalHours <= 12) {
+                hourStep = 2;
+            } else if (totalHours > 12) {
+                hourStep = 3;
+            }
+
+            const startHour = Math.ceil(workStartMins / 60);
+            const endHour = Math.floor(workEndMins / 60);
+
+            for (let h = startHour; h <= endHour; h++) {
+                const tickMins = h * 60;
+                if (tickMins > workStartMins && tickMins < workEndMins) {
+                    const isMajor = (h % hourStep === 0);
+                    addTick(tickMins, isMajor);
+                }
+            }
+
+            addTick(workEndMins, true);
+        }
+
+        function addTick(mins, isMajor) {
+            const totalWorkTime = workEndMins - workStartMins;
+            const leftPercent = ((mins - workStartMins) / totalWorkTime) * 100;
+            if (leftPercent < 0 || leftPercent > 100) return;
+
+            const tickDiv = document.createElement('div');
+            tickDiv.className = `tick ${isMajor ? 'major' : ''}`;
+            tickDiv.style.left = `${leftPercent}%`;
+
+            const line = document.createElement('div');
+            line.className = 'tick-line';
+            tickDiv.appendChild(line);
+
+            if (isMajor) {
+                const label = document.createElement('div');
+                label.className = 'tick-label';
+                label.textContent = formatTime(mins);
+                tickDiv.appendChild(label);
+            }
+
+            ticksContainer.appendChild(tickDiv);
+        }
+
+        // Render visual collapsed slots grid
+        function renderSlotsList() {
+            slotsGrid.innerHTML = '';
+            slotsCount.textContent = validSlots.length;
+
+            const step = bookingStep;
+            const duration = serviceDuration;
+            const breakDuration = breakEndMins - breakStartMins;
+
+            let t = workStartMins;
+
+            while (t + step <= workEndMins) {
+                // If it is the current selected slot, collapse steps into one big slot
+                if (currentSlot !== null && t === currentSlot) {
+                    const endMins = t + duration;
+                    const block = document.createElement('div');
+                    block.className = 'slot-block selected';
+
+                    const stepsCount = 2; // Sized to exactly 2 cells wide
+                    block.style.width = `calc(${stepsCount} * var(--base-width) + (${stepsCount} - 1) * 8px)`;
+
+                    block.innerHTML = `
+                        <span class="slot-block-time">${formatTime(t)} - ${formatTime(endMins - 1)}</span>
+                    `;
+                    slotsGrid.appendChild(block);
+
+                    // Advance by the duration of the service
+                    t += duration;
+                } else {
+                    // Check if t falls inside a break
+                    const isBreak = breakDuration > 0 && t >= breakStartMins && t < breakEndMins;
+
+                    // Check if t falls inside an occupied slot
+                    let isOccupied = false;
+                    let activeOcc = null;
+                    for (const occ of occupiedSlots) {
+                        if (t >= occ.start && t < occ.end) {
+                            isOccupied = true;
+                            activeOcc = occ;
+                            break;
+                        }
+                    }
+
+                    const block = document.createElement('div');
+
+                    if (isBreak) {
+                        t += step;
+                    } else if (isOccupied) {
+                        // Advance by the duration of the occupied slot
+                        t += (activeOcc.end - activeOcc.start);
+                    } else {
+                        const slotStart = t;
+                        // Check if a service starting at slotStart is valid (doesn't overlap breaks/occupied and fits day)
+                        if (validSlots.includes(slotStart)) {
+                            block.className = 'slot-block available';
+                            block.innerHTML = `<span class="slot-block-time">${formatTime(t)}</span>`;
+                            block.addEventListener('click', () => {
+                                currentSlot = slotStart;
+                                updateUI();
+                            });
+                            slotsGrid.appendChild(block);
+                        }
+                        t += step;
+                    }
+                }
+            }
+
+            // Auto-scroll to active button
+            const activeBtn = slotsGrid.querySelector('.slot-block.selected');
+            if (activeBtn) {
+                slotsGrid.scrollTop = activeBtn.offsetTop - slotsGrid.offsetTop - 30;
+            }
+        }
+
+        // Render Occupied Bookings list
+        function renderOccupiedList() {
+            occupiedList.innerHTML = '';
+
+            if (occupiedSlots.length === 0) {
+                const emptyMsg = document.createElement('div');
+                emptyMsg.style.fontSize = '12px';
+                emptyMsg.style.color = 'var(--text-muted)';
+                emptyMsg.style.textAlign = 'center';
+                emptyMsg.style.width = '100%';
+                emptyMsg.style.padding = '8px';
+                emptyMsg.textContent = 'Нет занятых слотов';
+                occupiedList.appendChild(emptyMsg);
+                clearOccupiedBtn.style.display = 'none';
+                return;
+            }
+
+            clearOccupiedBtn.style.display = 'inline-block';
+
+            occupiedSlots.forEach((occ, index) => {
+                const item = document.createElement('div');
+                item.className = 'occupied-item';
+
+                const info = document.createElement('div');
+                info.className = 'occupied-info';
+
+                const dot = document.createElement('div');
+                dot.className = 'occupied-color-dot';
+
+                const timeText = document.createElement('span');
+                timeText.className = 'occupied-time';
+                const serviceDur = occ.service || (occ.end - occ.start);
+                const bufferDur = occ.buffer || 0;
+                timeText.textContent = `${formatTime(occ.start)} - ${formatTime(occ.start + serviceDur - 1)} ${bufferDur > 0 ? `(+ ${bufferDur} мин перерыв)` : ''}`;
+
+                info.appendChild(dot);
+                info.appendChild(timeText);
+
+                const delBtn = document.createElement('button');
+                delBtn.className = 'delete-occupied-btn';
+                delBtn.innerHTML = '&times;';
+                delBtn.title = 'Удалить бронирование';
+                delBtn.addEventListener('click', () => {
+                    occupiedSlots.splice(index, 1);
+                    recalculate();
+                });
+
+                item.appendChild(info);
+                item.appendChild(delBtn);
+                occupiedList.appendChild(item);
+            });
+        }
+
+        // Interactive dragging behavior
+        let isDragging = false;
+        let grabOffsetMins = 0;
+
+        timelineBar.addEventListener('pointerdown', (e) => {
+            if (validSlots.length === 0) return;
+
+            isDragging = true;
+            timelineBar.setPointerCapture(e.pointerId);
+            sliderHandle.classList.add('dragging');
+
+            const rect = timelineBar.getBoundingClientRect();
+            const pct = (e.clientX - rect.left) / rect.width;
+            const clickMins = workStartMins + pct * (workEndMins - workStartMins);
+
+            const handleStart = currentSlot;
+            const handleEnd = currentSlot + serviceDuration;
+
+            if (clickMins >= handleStart && clickMins <= handleEnd) {
+                grabOffsetMins = clickMins - handleStart;
+            } else {
+                grabOffsetMins = serviceDuration / 2;
+                handlePointerMove(e);
+            }
+        });
+
+        timelineBar.addEventListener('pointermove', (e) => {
+            if (!isDragging) return;
+            handlePointerMove(e);
+        });
+
+        timelineBar.addEventListener('pointerup', (e) => {
+            if (isDragging) {
+                timelineBar.releasePointerCapture(e.pointerId);
+                isDragging = false;
+                sliderHandle.classList.remove('dragging');
+            }
+        });
+
+        timelineBar.addEventListener('pointercancel', (e) => {
+            if (isDragging) {
+                isDragging = false;
+                sliderHandle.classList.remove('dragging');
+            }
+        });
+
+        function handlePointerMove(e) {
+            const rect = timelineBar.getBoundingClientRect();
+            const pct = (e.clientX - rect.left) / rect.width;
+            const clampedPct = Math.max(0, Math.min(1, pct));
+            const pointerMins = workStartMins + clampedPct * (workEndMins - workStartMins);
+
+            const targetStartMins = pointerMins - grabOffsetMins;
+
+            if (validSlots.length > 0) {
+                let closest = validSlots[0];
+                let minDiff = Math.abs(closest - targetStartMins);
+
+                for (let i = 1; i < validSlots.length; i++) {
+                    const diff = Math.abs(validSlots[i] - targetStartMins);
+                    if (diff < minDiff) {
+                        minDiff = diff;
+                        closest = validSlots[i];
+                    }
+                }
+
+                if (currentSlot !== closest) {
+                    currentSlot = closest;
+                    updateUI();
+                }
+            }
+        }
+
+        // Book Slot Event
+        bookBtn.addEventListener('click', () => {
+            if (currentSlot === null) return;
+
+            const handleRect = sliderHandle.getBoundingClientRect();
+            const targetRect = occupiedList.getBoundingClientRect();
+
+            // Create animated flight element
+            const clone = document.createElement('div');
+            clone.className = 'flight-clone';
+            clone.style.position = 'fixed';
+            clone.style.top = `${handleRect.top}px`;
+            clone.style.left = `${handleRect.left}px`;
+            clone.style.width = `${handleRect.width}px`;
+            clone.style.height = `${handleRect.height}px`;
+            clone.style.background = 'linear-gradient(135deg, #10b981 0%, #059669 100%)';
+            clone.style.borderRadius = '12px';
+            clone.style.boxShadow = '0 8px 20px rgba(16, 185, 129, 0.35)';
+            clone.style.zIndex = '9999';
+            clone.style.transition = 'all 0.5s cubic-bezier(0.25, 1, 0.5, 1)';
+            document.body.appendChild(clone);
+
+            // Animate it flying down
+            requestAnimationFrame(() => {
+                clone.style.top = `${targetRect.top || (window.innerHeight - 100)}px`;
+                clone.style.left = `${targetRect.left || (window.innerWidth / 2 - 50)}px`;
+                clone.style.width = '80px';
+                clone.style.height = '30px';
+                clone.style.opacity = '0';
+                clone.style.transform = 'scale(0.5)';
+            });
+
+            setTimeout(() => {
+                clone.remove();
+
+                // Save to occupied list (store service duration and buffer at time of booking)
+                occupiedSlots.push({
+                    start: currentSlot,
+                    service: serviceDuration,
+                    buffer: breakAfterClient,
+                    end: currentSlot + serviceDuration + breakAfterClient
+                });
+
+                // Sort occupied list by start time
+                occupiedSlots.sort((a, b) => a.start - b.start);
+
+                // Reset selection to null so it recalculates a new spot
+                currentSlot = null;
+
+                recalculate();
+            }, 500);
+        });
+
+        // Clear All Occupied Slots
+        clearOccupiedBtn.addEventListener('click', () => {
+            occupiedSlots = [];
+            recalculate();
+        });
+
+        // Add input listeners for configuration fields
+        [workStartInput, workEndInput, breakStartInput, breakEndInput].forEach(input => {
+            input.addEventListener('change', recalculate);
+            input.addEventListener('input', recalculate);
+        });
+
+        // Reset Settings Event
+        resetBtn.addEventListener('click', () => {
+            workStartInput.value = '08:00';
+            workEndInput.value = '18:00';
+            bookingStepInput.value = '10';
+            serviceDurationInput.value = '40';
+            breakAfterClientInput.value = '10';
+            breakStartInput.value = '13:00';
+            breakEndInput.value = '14:00';
+            occupiedSlots = [];
+            currentSlot = null;
+            recalculate();
+        });
+
+        // Function to populate time selects dynamically with 10-minute intervals in 24h format
+        function populateTimeSelects() {
+            const selects = [
+                { el: workStartInput, def: '08:00' },
+                { el: workEndInput, def: '18:00' },
+                { el: breakStartInput, def: '13:00' },
+                { el: breakEndInput, def: '14:00' }
+            ];
+
+            selects.forEach(({ el, def }) => {
+                el.innerHTML = '';
+                for (let h = 0; h < 24; h++) {
+                    for (let m = 0; m < 60; m += 10) {
+                        const val = `${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}`;
+                        const opt = document.createElement('option');
+                        opt.value = val;
+                        opt.textContent = val;
+                        if (val === def) opt.selected = true;
+                        el.appendChild(opt);
+                    }
+                }
+            });
+        }
+
+        // Initialize
+        populateTimeSelects();
+        recalculate();
+    </script>
+</body>
+
+</html>
